@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Homeschool Planner</title>
+  <meta name="description" content="Weekly planner for homeschool families with offline support and cloud sync">
+  
+  <!-- PWA Meta Tags -->
+  <meta name="theme-color" content="#38bdf8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Planner">
+  
+  <!-- Manifest & Icons -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/icon-32.png">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+  
+  <style>
+    :root {
+      --bg: #020617;
+      --bg-soft: rgba(15, 23, 42, 0.92);
+      --card: rgba(15, 23, 42, 0.96);
+      --border: rgba(148, 163, 184, 0.5);
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.18);
+      --text: #e5e7eb;
+      --text-soft: #9ca3af;
+      --success: #22c55e;
+      --danger: #f97373;
+    }
+    
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    
+    .app {
+      max-width: 800px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 0;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 24px;
+    }
+    
+    header h1 {
+      font-size: 20px;
+      font-weight: 600;
+    }
+    
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
+    
+    .btn {
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    
+    .btn:hover {
+      background: var(--bg-soft);
+    }
+    
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: white;
+    }
+    
+    .schedule-header {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    
+    .week-label {
+      font-size: 16px;
+      font-weight: 500;
+    }
+    
+    .nav-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 16px;
+    }
+    
+    .schedule-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+    }
+    
+    @media (max-width: 640px) {
+      .schedule-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    
+    .day-column {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      min-height: 200px;
+    }
+    
+    .day-header {
+      font-weight: 600;
+      font-size: 14px;
+      text-align: center;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    
+    .day-entries {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    
+    .entry {
+      padding: 10px;
+      background: var(--bg-soft);
+      border-radius: 8px;
+      border-left: 3px solid var(--accent);
+    }
+    
+    .entry.completed {
+      opacity: 0.6;
+    }
+    
+    .entry.completed .entry-title {
+      text-decoration: line-through;
+    }
+    
+    .entry-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    
+    .student-badge {
+      font-size: 14px;
+    }
+    
+    .subject-name {
+      font-size: 11px;
+      color: var(--text-soft);
+      text-transform: uppercase;
+    }
+    
+    .entry-title {
+      font-size: 13px;
+      font-weight: 500;
+    }
+    
+    .entry-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    
+    .entry-actions button {
+      padding: 4px 8px;
+      border-radius: 4px;
+      border: none;
+      background: rgba(255,255,255,0.1);
+      color: var(--text-soft);
+      cursor: pointer;
+      font-size: 12px;
+    }
+    
+    .entry-actions button:hover {
+      background: rgba(255,255,255,0.15);
+    }
+    
+    .add-entry-btn {
+      width: 100%;
+      padding: 10px;
+      margin-top: 12px;
+      border: 1px dashed var(--border);
+      background: transparent;
+      color: var(--text-soft);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    
+    .add-entry-btn:hover {
+      background: var(--bg-soft);
+      color: var(--text);
+    }
+    
+    /* Auth Screen */
+    .auth-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 80vh;
+      text-align: center;
+    }
+    
+    .auth-screen h1 {
+      font-size: 28px;
+      margin-bottom: 32px;
+    }
+    
+    .auth-form {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      width: 100%;
+      max-width: 300px;
+    }
+    
+    .auth-form input {
+      padding: 14px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 18px;
+      text-align: center;
+      letter-spacing: 8px;
+    }
+    
+    .auth-form input::placeholder {
+      letter-spacing: normal;
+    }
+    
+    /* Loading State */
+    .loading {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      font-size: 16px;
+      color: var(--text-soft);
+    }
+    
+    /* Sync indicator */
+    .sync-indicator {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .sync-indicator.online { border-color: var(--success); }
+    .sync-indicator.offline { border-color: var(--danger); }
+    
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    
+    .sync-indicator.online .sync-dot { background: var(--success); }
+    .sync-indicator.offline .sync-dot { background: var(--danger); }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <header>
+      <h1>📚 Homeschool Planner</h1>
+      <div class="header-actions">
+        <button class="btn" id="settings-btn">⚙️</button>
+        <button class="btn primary" id="add-btn">+ Add</button>
+      </div>
+    </header>
+    
+    <main id="schedule-container">
+      <div class="loading">Loading...</div>
+    </main>
+    
+    <div class="sync-indicator online" id="sync-indicator">
+      <span class="sync-dot"></span>
+      <span id="sync-status">Synced</span>
+    </div>
+  </div>
+  
+  <!-- Load Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <!-- Load Application -->
+  <script src="js/app.js"></script>
+  
+  <!-- Register Service Worker -->
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js')
+          .then(reg => console.log('SW registered:', reg.scope))
+          .catch(err => console.log('SW registration failed:', err));
+      });
+    }
+    
+    // Update sync indicator
+    function updateSyncIndicator() {
+      const indicator = document.getElementById('sync-indicator');
+      const status = document.getElementById('sync-status');
+      
+      if (navigator.onLine) {
+        indicator.classList.remove('offline');
+        indicator.classList.add('online');
+        status.textContent = 'Synced';
+      } else {
+        indicator.classList.remove('online');
+        indicator.classList.add('offline');
+        status.textContent = 'Offline';
+      }
+    }
+    
+    window.addEventListener('online', updateSyncIndicator);
+    window.addEventListener('offline', updateSyncIndicator);
+    updateSyncIndicator();
+  </script>
+</body>
+</html>

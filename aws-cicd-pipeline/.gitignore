@@ -1,0 +1,82 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfvars.json
+!example.tfvars
+.terraform.lock.hcl
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# AWS
+.aws/
+**/credentials
+**/config
+
+# CI/CD Artifacts
+artifacts/
+build-cache/
+imagedefinitions.json
+
+# Container Images
+*.tar
+*.tar.gz
+
+# Secrets & Keys
+*.pem
+*.key
+*.crt
+*.pfx
+*.p12
+*.jks
+secrets/
+.secrets/
+*.secrets
+
+# Environment
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+.venv/
+ENV/
+
+# Node
+node_modules/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build outputs
+dist/
+build/
+*.zip
+
+# Logs
+*.log
+logs/

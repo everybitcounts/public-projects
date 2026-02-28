@@ -1,0 +1,89 @@
+# AWS Instance Scheduler Configuration
+# Defines AWS accounts and regions to query for EC2 instances
+
+accounts:
+  # Development Account
+  - name: Development
+    profile: dev-profile               # AWS CLI profile name
+    account_id: "111111111111"          # AWS Account ID
+    regions:
+      - us-east-1
+      - us-west-2
+    tags_filter:
+      Environment:
+        - dev
+        - development
+        - sandbox
+    
+  # Staging Account  
+  - name: Staging
+    profile: staging-profile
+    account_id: "222222222222"
+    regions:
+      - us-east-1
+    tags_filter:
+      Environment:
+        - staging
+        - test
+        - qa
+    
+  # Production Account (read-only for reporting)
+  - name: Production
+    profile: prod-profile
+    account_id: "333333333333"
+    regions:
+      - us-east-1
+      - eu-west-1
+      - ap-southeast-1
+    tags_filter:
+      Environment:
+        - prod
+        - production
+    # Production instances are not schedulable
+    schedulable: false
+
+# Default settings
+defaults:
+  timezone: America/New_York
+  
+  # Classification rules
+  classification:
+    dev_test_patterns:
+      - dev
+      - test
+      - qa
+      - staging
+      - sandbox
+      - nonprod
+      - non-prod
+      - development
+    production_patterns:
+      - prod
+      - production
+      - prd
+      - live
+
+  # Cost calculation settings
+  cost:
+    currency: USD
+    off_hours_per_month: 128  # Nights + weekends
+    
+  # Instance type hourly pricing (us-east-1)
+  pricing:
+    t3.micro: 0.0104
+    t3.small: 0.0208
+    t3.medium: 0.0416
+    t3.large: 0.0832
+    t3.xlarge: 0.1664
+    t3.2xlarge: 0.3328
+    m5.large: 0.096
+    m5.xlarge: 0.192
+    m5.2xlarge: 0.384
+    m5.4xlarge: 0.768
+    c5.large: 0.085
+    c5.xlarge: 0.17
+    c5.2xlarge: 0.34
+    c5.4xlarge: 0.68
+    r5.large: 0.126
+    r5.xlarge: 0.252
+    r5.2xlarge: 0.504

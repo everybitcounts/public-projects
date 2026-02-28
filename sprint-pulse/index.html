@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SprintPulse - Enterprise Daily Standup Update Generator with Jira Integration">
+    <meta name="theme-color" content="#1e40af">
+    <title>SprintPulse - Daily Standup Generator</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="apple-touch-icon" href="icons/icon-192.png">
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f8fafc;
+            --text-secondary: #94a3b8;
+            --accent-primary: #3b82f6;
+            --accent-success: #22c55e;
+            --accent-warning: #f59e0b;
+            --accent-danger: #ef4444;
+            --border-color: #475569;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+        
+        [data-theme="light"] {
+            --bg-primary: #f8fafc;
+            --bg-secondary: #e2e8f0;
+            --bg-tertiary: #cbd5e1;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --border-color: #94a3b8;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .app-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 20px;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--accent-primary), #8b5cf6);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+        
+        .logo h1 {
+            font-size: 24px;
+            font-weight: 700;
+        }
+        
+        .header-actions {
+            display: flex;
+            gap: 10px;
+        }
+        
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s ease;
+        }
+        
+        .btn-primary {
+            background: var(--accent-primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: #2563eb;
+            transform: translateY(-1px);
+        }
+        
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+        
+        .btn-success {
+            background: var(--accent-success);
+            color: white;
+        }
+        
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .panel {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: var(--shadow);
+        }
+        
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border-color);
+            cursor: pointer;
+        }
+        
+        .panel-title {
+            font-size: 18px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .section-label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-secondary);
+            margin-bottom: 8px;
+            display: block;
+        }
+        
+        .input-group {
+            margin-bottom: 15px;
+        }
+        
+        textarea {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+        
+        textarea:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2);
+        }
+        
+        .item-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+        
+        .item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: var(--bg-primary);
+            border-radius: 6px;
+            margin-bottom: 8px;
+        }
+        
+        .item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-primary);
+        }
+        
+        .item-text {
+            flex: 1;
+            font-size: 14px;
+        }
+        
+        .item-badge {
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        
+        .badge-active {
+            background: rgba(59, 130, 246, 0.2);
+            color: var(--accent-primary);
+        }
+        
+        .badge-done {
+            background: rgba(34, 197, 94, 0.2);
+            color: var(--accent-success);
+        }
+        
+        .output-panel {
+            grid-column: span 2;
+        }
+        
+        @media (max-width: 768px) {
+            .output-panel {
+                grid-column: span 1;
+            }
+        }
+        
+        .preview-box {
+            background: var(--bg-primary);
+            border-radius: 8px;
+            padding: 15px;
+            font-family: 'Courier New', monospace;
+            font-size: 13px;
+            white-space: pre-wrap;
+            min-height: 150px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .jira-panel {
+            grid-column: span 2;
+        }
+        
+        @media (max-width: 768px) {
+            .jira-panel {
+                grid-column: span 1;
+            }
+        }
+        
+        .jira-locked {
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .lock-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .jira-unlock-form {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+        
+        .jira-unlock-form input {
+            padding: 10px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+        
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px 20px;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 12px;
+            color: var(--text-secondary);
+        }
+        
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+        
+        .status-dot.online {
+            background: var(--accent-success);
+        }
+        
+        .status-dot.offline {
+            background: var(--accent-danger);
+        }
+        
+        .keyboard-hint {
+            color: var(--text-secondary);
+            font-size: 11px;
+        }
+        
+        kbd {
+            background: var(--bg-tertiary);
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-family: inherit;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">⚡</div>
+                <h1>SprintPulse</h1>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="toggleTheme()">🌙 Theme</button>
+                <button class="btn btn-secondary" onclick="loadHistory()">📚 History</button>
+                <button class="btn btn-primary" onclick="copyToClipboard()">📋 Copy Update</button>
+            </div>
+        </header>
+        
+        <div class="main-grid">
+            <!-- Yesterday Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">📅 Yesterday</span>
+                    <span class="keyboard-hint"><kbd>Enter</kbd> to add</span>
+                </div>
+                <div class="input-group">
+                    <textarea 
+                        id="yesterday-input" 
+                        placeholder="What did you accomplish yesterday?&#10;&#10;• Completed feature implementation&#10;• Fixed production bug&#10;• Code review for PR #123"
+                    ></textarea>
+                </div>
+                <div class="item-list" id="yesterday-items">
+                    <!-- Items populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Today Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">🎯 Today</span>
+                    <span class="keyboard-hint"><kbd>Enter</kbd> to add</span>
+                </div>
+                <div class="input-group">
+                    <textarea 
+                        id="today-input" 
+                        placeholder="What will you work on today?&#10;&#10;• Start new feature development&#10;• Team sync meeting at 10am&#10;• Deploy to staging environment"
+                    ></textarea>
+                </div>
+                <div class="item-list" id="today-items">
+                    <!-- Items populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Risks/Blockers Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">⚠️ Risks & Blockers</span>
+                </div>
+                <div class="input-group">
+                    <textarea 
+                        id="risks-input" 
+                        placeholder="Any blockers or risks?&#10;&#10;• Waiting on API access from DevOps&#10;• Need design review before proceeding"
+                    ></textarea>
+                </div>
+            </div>
+            
+            <!-- Notes Section -->
+            <div class="panel">
+                <div class="panel-header">
+                    <span class="panel-title">📝 Notes</span>
+                </div>
+                <div class="input-group">
+                    <textarea 
+                        id="notes-input" 
+                        placeholder="Any additional notes or FYIs for the team..."
+                    ></textarea>
+                </div>
+            </div>
+            
+            <!-- Jira Integration Panel -->
+            <div class="panel jira-panel" id="jira-panel">
+                <div class="panel-header" onclick="toggleJiraPanel()">
+                    <span class="panel-title">🔗 Jira Sync</span>
+                    <button class="btn btn-secondary" onclick="event.stopPropagation(); openJiraSettings()">⚙️ Settings</button>
+                </div>
+                <div id="jira-content">
+                    <div class="jira-locked">
+                        <div class="lock-icon">🔐</div>
+                        <h3>Jira Integration Locked</h3>
+                        <p style="color: var(--text-secondary); margin-top: 10px;">
+                            Enter your unlock password to sync Jira issues
+                        </p>
+                        <div class="jira-unlock-form">
+                            <input type="password" id="unlock-password" placeholder="Unlock password">
+                            <button class="btn btn-primary" onclick="unlockJira()">🔓 Unlock & Sync</button>
+                        </div>
+                        <p style="color: var(--text-secondary); margin-top: 15px; font-size: 12px;">
+                            First time? Click ⚙️ Settings to configure your Jira connection
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Output Preview -->
+            <div class="panel output-panel">
+                <div class="panel-header">
+                    <span class="panel-title">📤 Generated Update</span>
+                    <div>
+                        <button class="btn btn-secondary" onclick="addToTomorrow()">📅 Copy to Tomorrow</button>
+                        <button class="btn btn-success" onclick="copyToClipboard()">📋 Copy to Clipboard</button>
+                    </div>
+                </div>
+                <div class="preview-box" id="output-preview">
+**Daily Standup Update**
+
+**Yesterday:**
+• (Add your accomplishments)
+
+**Today:**
+• (Add your plans)
+
+**Risks/Blockers:**
+• None at this time
+                </div>
+            </div>
+        </div>
+        
+        <div class="status-bar">
+            <div class="status-item">
+                <span class="status-dot online"></span>
+                <span>Auto-save enabled</span>
+            </div>
+            <div class="status-item">
+                <span>Last saved: Just now</span>
+            </div>
+            <div class="status-item">
+                <span class="keyboard-hint"><kbd>Cmd</kbd>+<kbd>Enter</kbd> to copy</span>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        // SprintPulse Core Application
+        const SprintPulse = {
+            config: {
+                LOCK_TIMEOUT_MS: 15 * 60 * 1000, // 15 minutes
+                AUTOSAVE_INTERVAL_MS: 5000,      // 5 seconds
+                HISTORY_DAYS: 30,
+            },
+            
+            state: {
+                yesterday: [],
+                today: [],
+                risks: '',
+                notes: '',
+                lastActivity: Date.now(),
+                jiraUnlocked: false,
+                theme: 'dark',
+            },
+            
+            init() {
+                this.loadState();
+                this.setupEventListeners();
+                this.setupAutosave();
+                this.updatePreview();
+                console.log('SprintPulse initialized');
+            },
+            
+            loadState() {
+                try {
+                    const saved = localStorage.getItem('sprintpulse_state');
+                    if (saved) {
+                        const parsed = JSON.parse(saved);
+                        this.state = { ...this.state, ...parsed };
+                    }
+                } catch (e) {
+                    console.error('Failed to load state:', e);
+                }
+            },
+            
+            saveState() {
+                try {
+                    localStorage.setItem('sprintpulse_state', JSON.stringify(this.state));
+                    this.updateLastSaved();
+                } catch (e) {
+                    console.error('Failed to save state:', e);
+                }
+            },
+            
+            setupEventListeners() {
+                // Keyboard shortcuts
+                document.addEventListener('keydown', (e) => {
+                    // Cmd/Ctrl + Enter to copy
+                    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
+                        e.preventDefault();
+                        copyToClipboard();
+                    }
+                });
+                
+                // Track activity for auto-lock
+                ['mousemove', 'keydown', 'click'].forEach(event => {
+                    document.addEventListener(event, () => {
+                        this.state.lastActivity = Date.now();
+                    });
+                });
+                
+                // Text area change handlers
+                ['yesterday', 'today', 'risks', 'notes'].forEach(field => {
+                    const input = document.getElementById(`${field}-input`);
+                    if (input) {
+                        input.addEventListener('input', () => {
+                            this.state[field] = input.value;
+                            this.updatePreview();
+                        });
+                    }
+                });
+            },
+            
+            setupAutosave() {
+                setInterval(() => {
+                    this.saveState();
+                }, this.config.AUTOSAVE_INTERVAL_MS);
+            },
+            
+            updatePreview() {
+                const yesterday = document.getElementById('yesterday-input').value || '(Add your accomplishments)';
+                const today = document.getElementById('today-input').value || '(Add your plans)';
+                const risks = document.getElementById('risks-input').value || 'None at this time';
+                const notes = document.getElementById('notes-input').value;
+                
+                let output = `**Daily Standup Update**\n\n`;
+                output += `**Yesterday:**\n${this.formatItems(yesterday)}\n\n`;
+                output += `**Today:**\n${this.formatItems(today)}\n\n`;
+                output += `**Risks/Blockers:**\n${this.formatItems(risks)}`;
+                
+                if (notes.trim()) {
+                    output += `\n\n**Notes:**\n${notes}`;
+                }
+                
+                document.getElementById('output-preview').textContent = output;
+            },
+            
+            formatItems(text) {
+                return text.split('\n')
+                    .map(line => line.trim())
+                    .filter(line => line)
+                    .map(line => line.startsWith('•') || line.startsWith('-') || line.startsWith('*') 
+                        ? line 
+                        : `• ${line}`)
+                    .join('\n');
+            },
+            
+            updateLastSaved() {
+                const statusItem = document.querySelector('.status-bar .status-item:nth-child(2) span');
+                if (statusItem) {
+                    statusItem.textContent = `Last saved: ${new Date().toLocaleTimeString()}`;
+                }
+            },
+            
+            getOutputText() {
+                return document.getElementById('output-preview').textContent;
+            }
+        };
+        
+        // Global functions
+        function copyToClipboard() {
+            const text = SprintPulse.getOutputText();
+            navigator.clipboard.writeText(text).then(() => {
+                showNotification('Copied to clipboard!');
+            }).catch(err => {
+                console.error('Copy failed:', err);
+            });
+        }
+        
+        function toggleTheme() {
+            const body = document.body;
+            const isDark = !body.hasAttribute('data-theme');
+            body.setAttribute('data-theme', isDark ? 'light' : '');
+            SprintPulse.state.theme = isDark ? 'light' : 'dark';
+            SprintPulse.saveState();
+        }
+        
+        function loadHistory() {
+            showNotification('History feature - check browser localStorage');
+        }
+        
+        function addToTomorrow() {
+            const todayText = document.getElementById('today-input').value;
+            localStorage.setItem('sprintpulse_tomorrow', todayText);
+            showNotification('Saved for tomorrow!');
+        }
+        
+        function unlockJira() {
+            const password = document.getElementById('unlock-password').value;
+            if (!password) {
+                showNotification('Please enter your unlock password', 'warning');
+                return;
+            }
+            showNotification('Jira integration demo - configure in Settings');
+        }
+        
+        function openJiraSettings() {
+            showNotification('Settings panel would open here');
+        }
+        
+        function toggleJiraPanel() {
+            const content = document.getElementById('jira-content');
+            content.style.display = content.style.display === 'none' ? 'block' : 'none';
+        }
+        
+        function showNotification(message, type = 'success') {
+            // Simple notification
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                padding: 15px 25px;
+                background: ${type === 'success' ? 'var(--accent-success)' : 'var(--accent-warning)'};
+                color: white;
+                border-radius: 8px;
+                z-index: 1000;
+                animation: fadeIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', () => {
+            SprintPulse.init();
+        });
+        
+        // Register service worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => {
+                console.log('Service worker registration failed:', err);
+            });
+        }
+    </script>
+</body>
+</html>

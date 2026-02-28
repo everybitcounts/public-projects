@@ -1,0 +1,35 @@
+{
+  "name": "homeschool-planner-app",
+  "version": "1.0.0",
+  "description": "Offline-first weekly planner for homeschool families",
+  "main": "js/app.js",
+  "scripts": {
+    "serve": "npx serve -s . -p 3000",
+    "build": "echo 'No build step required - vanilla JS'",
+    "lint": "eslint js/**/*.js",
+    "test": "echo 'Tests not configured'",
+    "deploy": "vercel --prod"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "eslint": "^8.54.0",
+    "serve": "^14.2.0"
+  },
+  "engines": {
+    "node": ">=16.0.0"
+  },
+  "author": "William V",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/everybitcounts/William-V-Projects"
+  },
+  "keywords": [
+    "homeschool",
+    "planner",
+    "pwa",
+    "offline-first",
+    "education",
+    "family"
+  ]
+}

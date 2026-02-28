@@ -1,0 +1,185 @@
+# AWS Instance Scheduling Dashboard - Automated Generation
+# Runs daily to refresh the dashboard with current AWS data
+
+name: Generate Instance Scheduling Dashboard
+
+on:
+  schedule:
+    # Run daily at 6 AM UTC (1 AM EST)
+    - cron: '0 6 * * *'
+  
+  # Allow manual trigger
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run (no publish)'
+        required: false
+        default: 'false'
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+env:
+  PYTHON_VERSION: '3.11'
+  NODE_VERSION: '18'
+
+jobs:
+  generate-dashboard:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: 'pip'
+
+      - name: Install Python Dependencies
+        run: |
+          pip install boto3 pyyaml
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+          role-session-name: GitHubActionsDashboard
+
+      - name: Generate Dashboard
+        id: generate
+        run: |
+          python scripts/generate_dashboard.py
+          
+          # Extract summary for notification
+          TOTAL_INSTANCES=$(grep -oP 'Total Instances: \K\d+' output.log || echo "0")
+          POTENTIAL_SAVINGS=$(grep -oP 'Potential Monthly Savings: \$\K[\d.]+' output.log || echo "0")
+          
+          echo "total_instances=$TOTAL_INSTANCES" >> $GITHUB_OUTPUT
+          echo "potential_savings=$POTENTIAL_SAVINGS" >> $GITHUB_OUTPUT
+        working-directory: ${{ github.workspace }}
+
+      - name: Validate Generated Dashboard
+        run: |
+          if [ ! -f "dashboard/index.html" ]; then
+            echo "Error: Dashboard HTML not generated"
+            exit 1
+          fi
+          
+          # Basic validation
+          if ! grep -q "AWS Instance Scheduling Dashboard" dashboard/index.html; then
+            echo "Error: Dashboard content invalid"
+            exit 1
+          fi
+          
+          echo "Dashboard validation passed"
+
+      - name: Deploy to GitHub Pages
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        uses: peaceiris/actions-gh-pages@v3
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dashboard
+          destination_dir: instance-scheduler
+          commit_message: "Update Instance Scheduler Dashboard - ${{ github.run_number }}"
+
+      - name: Send Slack Notification
+        if: ${{ github.event.inputs.dry_run != 'true' && always() }}
+        uses: slackapi/slack-github-action@v1
+        with:
+          payload: |
+            {
+              "blocks": [
+                {
+                  "type": "header",
+                  "text": {
+                    "type": "plain_text",
+                    "text": "📊 Instance Scheduler Dashboard Updated",
+                    "emoji": true
+                  }
+                },
+                {
+                  "type": "section",
+                  "fields": [
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Status:* ${{ job.status == 'success' && '✅ Success' || '❌ Failed' }}"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Run:* <${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}|#${{ github.run_number }}>"
+                    }
+                  ]
+                },
+                {
+                  "type": "section",
+                  "fields": [
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Total Instances:* ${{ steps.generate.outputs.total_instances }}"
+                    },
+                    {
+                      "type": "mrkdwn",
+                      "text": "*Potential Savings:* ${{ steps.generate.outputs.potential_savings }}/mo"
+                    }
+                  ]
+                },
+                {
+                  "type": "actions",
+                  "elements": [
+                    {
+                      "type": "button",
+                      "text": {
+                        "type": "plain_text",
+                        "text": "View Dashboard",
+                        "emoji": true
+                      },
+                      "url": "https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/instance-scheduler/"
+                    }
+                  ]
+                }
+              ]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK
+
+  deploy-terraform:
+    needs: generate-dashboard
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.dry_run != 'true' }}
+    
+    defaults:
+      run:
+        working-directory: terraform/modules/instance_scheduler
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.6.0
+          terraform_wrapper: false
+
+      - name: Configure AWS Credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: us-east-1
+
+      - name: Terraform Init
+        run: terraform init
+
+      - name: Terraform Plan
+        run: terraform plan -var-file="production.tfvars" -out=tfplan
+        
+      - name: Terraform Apply
+        if: github.ref == 'refs/heads/main'
+        run: terraform apply -auto-approve tfplan
